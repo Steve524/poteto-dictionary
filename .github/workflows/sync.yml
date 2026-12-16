@@ -2,7 +2,7 @@ name: Sync dictionary
 
 on:
   schedule:
-    - cron: '23 * * * *'
+    - cron: '23 0 * * *'
   workflow_dispatch:
 
 permissions:
