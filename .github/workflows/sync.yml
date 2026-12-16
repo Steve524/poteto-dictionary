@@ -1,0 +1,32 @@
+name: Sync dictionary
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: dictionary-sync
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Fetch and validate entries
+        run: python3 sync.py
+      - name: Save changes to main
+        run: |
+          git add -- words.js index.html
+          if git diff --cached --quiet; then
+            echo "Dictionary already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Sync Poteto Dictionary entries"
+          git push origin HEAD:main

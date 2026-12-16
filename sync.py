@@ -21,7 +21,11 @@ def build():
     previous = json.loads(read("words.js").removeprefix("const dictionaryWords = "))
     data = previous
     if "--offline" not in sys.argv:
-        response = subprocess.check_output(["curl.exe", "-fsS", "--max-time", "30", "https://potetodictionary.com/api/words"], creationflags=subprocess.CREATE_NO_WINDOW)
+        response = subprocess.check_output(
+            ["curl", "-fsS", "--retry", "2", "--max-time", "30",
+             "https://potetodictionary.com/api/words"],
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
         data = json.loads(response)
         if not isinstance(data, list) or len(data) < len(previous):
             raise ValueError("Incomplete dictionary")
