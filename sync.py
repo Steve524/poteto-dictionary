@@ -18,7 +18,7 @@ def write(name, content):
     temp.replace(root / name)
 
 def build():
-    previous = json.loads(read("words.js").removeprefix("const dictionaryWords = "))
+    previous = json.loads(read("data/words.js").removeprefix("const dictionaryWords = "))
     data = previous
     if "--offline" not in sys.argv:
         response = subprocess.check_output(
@@ -37,13 +37,14 @@ def build():
             raise ValueError("Missing existing terms")
 
     words = "const dictionaryWords = " + json.dumps(data, ensure_ascii=False, indent=2) + "\n"
-    image = "data:image/png;base64," + base64.b64encode((root / "poteto.png").read_bytes()).decode()
-    html = read("template.html").replace('href="poteto.png"', 'href="' + image + '"')
-    html = html.replace('<link rel="stylesheet" href="book.css">', '<style>\n' + read("book.css") + '</style>')
-    html = html.replace('  <script defer src="words.js"></script>\n  <script defer src="book.js"></script>\n', '')
-    script = words.replace("<", "\\u003c") + read("book.js").replace("'poteto.png'", "document.querySelector('link[rel=icon]').href")
+    image = "data:image/png;base64," + base64.b64encode((root / "src/poteto.png").read_bytes()).decode()
+    html = read("src/template.html").replace('href="poteto.png"', 'href="' + image + '"')
+    html = html.replace('src="../data/personal.js"', 'src="data/personal.js"')
+    html = html.replace('<link rel="stylesheet" href="book.css">', '<style>\n' + read("src/book.css") + '</style>')
+    html = html.replace('  <script defer src="../data/words.js"></script>\n  <script defer src="book.js"></script>\n', '')
+    script = words.replace("<", "\\u003c") + read("src/book.js").replace("'poteto.png'", "document.querySelector('link[rel=icon]').href")
     html = html.replace("</body>", "<script>\n" + script + "</script>\n</body>")
-    write("words.js", words)
+    write("data/words.js", words)
     write("index.html", html)
 
 if __name__ == "__main__":
