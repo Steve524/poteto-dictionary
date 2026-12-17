@@ -26,7 +26,7 @@ async function writePersonal(next) {
   if (!fileHandle) {
     const [handle] = await window.showOpenFilePicker({ multiple: false })
     if (handle.name !== 'personal.js')
-      throw new Error('Choose personal.js from this dictionary folder.')
+      throw new Error('Choose personal.js from the data folder.')
     fileHandle = handle
   }
   const file = await fileHandle.getFile()

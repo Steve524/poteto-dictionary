@@ -21,7 +21,7 @@ jobs:
         run: python3 sync.py
       - name: Save changes to main
         run: |
-          git add -- words.js index.html
+          git add -- data/words.js index.html
           if git diff --cached --quiet; then
             echo "Dictionary already up to date."
             exit 0
