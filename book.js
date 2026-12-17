@@ -1,66 +1,99 @@
-const byId = id => document.getElementById(id)
-const entries = byId('entries')
-const alphabet = byId('alphabet')
-const query = byId('query')
-const topic = byId('topic')
-const title = byId('title')
-const notice = byId('notice')
-const credit = document.querySelector('aside')
-const attribution = credit.textContent
-const potetoOnly = byId('poteto-only')
-const sort = new Intl.Collator('en', { sensitivity: 'base' })
-let words = []
-function initial(term) {
-  const letter = term.normalize('NFD')[0].toUpperCase()
-  return /^[A-Z]$/.test(letter) ? letter : '#'
-}
-
-function column(items) {
-  const section = document.createElement('section')
-  let previous
-  for (const {term, definition, category} of items) {
-    const letter = initial(term)
-    if (letter !== previous) {
-      const heading = document.createElement('h2')
-      heading.textContent = letter
-      section.append(heading)
-      previous = letter
-    }
-    const item = document.createElement('dl')
-    const name = document.createElement('dt')
-    const label = document.createElement('i')
-    const meaning = document.createElement('dd')
-    label.textContent = topic.value || category
-    name.append(term, ' ', label)
-    meaning.textContent = definition
-    item.append(name, meaning)
-    section.append(item)
+const byId = (id) => document.getElementById(id)
+const personalKey = 'poteto.entries'
+const repoEntries =
+  typeof personalEntries === 'undefined' ? [] : personalEntries
+let legacy = []
+try {
+  const stored = JSON.parse(localStorage.getItem(personalKey))
+  if (Array.isArray(stored))
+    legacy = stored.filter(
+      (w) => !repoEntries.some((r) => r.localId === w.localId),
+    )
+} catch {}
+let personal = repoEntries.concat(legacy)
+let fileHandle
+let snapshot = JSON.stringify(repoEntries)
+const migrate = byId('migrate')
+const statusText = byId('repo-status')
+migrate.hidden = !legacy.length
+migrate.textContent = 'Import browser terms into repo (' + legacy.length + ')'
+const prefix = 'const personalEntries = '
+async function writePersonal(next) {
+  if (!window.showOpenFilePicker)
+    throw new Error(
+      'Open this page in desktop Chrome or Edge to write personal.js.',
+    )
+  if (!fileHandle) {
+    const [handle] = await window.showOpenFilePicker({ multiple: false })
+    if (handle.name !== 'personal.js')
+      throw new Error('Choose personal.js from this dictionary folder.')
+    fileHandle = handle
   }
-  return section
+  const file = await fileHandle.getFile()
+  const text = await file.text()
+  if (
+    !text.startsWith(prefix) ||
+    JSON.stringify(JSON.parse(text.slice(prefix.length))) !== snapshot
+  ) {
+    fileHandle = null
+    throw new Error(
+      'The selected file differs from this page. Refresh before saving or choose the matching checkout.',
+    )
+  }
+  const stream = await fileHandle.createWritable({ mode: 'exclusive' })
+  await stream.write(prefix + JSON.stringify(next, null, 2) + '\n')
+  await stream.close()
+  snapshot = JSON.stringify(next)
+  migrate.hidden = true
+  statusText.textContent = 'Saved in personal.js. Commit and push to sync.'
 }
-
-function buildIndex() {
-  const starts = new Map([...entries.querySelectorAll('h2')].map(h => [h.textContent, h]))
-  alphabet.replaceChildren()
-  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' + (starts.has('#') ? '#' : '')
-  for (const letter of letters) {
-    const button = document.createElement('button')
-    button.textContent = letter
-    button.disabled = !starts.has(letter)
-    button.onclick = () => {
-      const heading = starts.get(letter)
-      heading.tabIndex = -1
-      heading.focus({preventScroll:true})
-      heading.scrollIntoView()
-    }
-    alphabet.append(button)
+function saveError(error) {
+  return error.name === 'AbortError'
+    ? 'Save canceled. No changes written.'
+    : error.message
+}
+migrate.onclick = async () => {
+  migrate.disabled = true
+  try {
+    await writePersonal(personal)
+  } catch (error) {
+    statusText.textContent = saveError(error)
+  } finally {
+    migrate.disabled = false
   }
 }
-
+const sortTerms = (a, b) => a.term.localeCompare(b.term, 'en')
+const words = dictionaryWords.concat(personal).sort(sortTerms)
+const entries = byId('entries'),
+  query = byId('query'),
+  sourceFilter = byId('source')
+function author(source) {
+  if (source === 'poteto') return '@poteto'
+  if (source === 'other') return 'Uncredited'
+  return source
+}
 function sourceWords() {
-  return potetoOnly.checked ? words.filter(word => word.source === 'poteto') : words
+  return sourceFilter.value
+    ? words.filter((w) => w.source === sourceFilter.value)
+    : words
 }
-
+function refreshSources() {
+  const sources = [...new Set(words.map((w) => w.source))].sort((a, b) =>
+    author(a).localeCompare(author(b)),
+  )
+  sourceFilter.replaceChildren(
+    new Option('All sources', ''),
+    ...sources.map((s) => new Option(author(s), s)),
+  )
+  byId('authors').replaceChildren(
+    ...sources
+      .filter((s) => s !== 'other')
+      .map((s) => new Option(author(s), author(s))),
+  )
+  byId('category-options').replaceChildren(
+    ...categories.slice(2).map((c) => new Option(c, c)),
+  )
+}
 const crossListings = new Map([
   ['anaphora', 'Elements of Eloquence'],
   ['antithesis', 'Elements of Eloquence'],
@@ -72,236 +105,19 @@ const crossListings = new Map([
   ['confirmshaming', 'Dark patterns'],
   ['false urgency', 'Dark patterns'],
   ['loss stacking', 'Dark patterns'],
-  ['obstruction', 'Dark patterns']
+  ['obstruction', 'Dark patterns'],
 ])
 
 const searchAliases = new Map([
   ['false urgency', 'fake urgency'],
   ['fixed ratio reward', 'fixed ratio schedule'],
-  ['variable ratio rewards', 'variable ratio schedule']
+  ['variable ratio rewards', 'variable ratio schedule'],
 ])
 
 function topicsFor(word) {
   const extra = crossListings.get(word.term)
   return extra ? [word.category, extra] : [word.category]
 }
-
-function updateTopics() {
-  const selected = topic.value
-  const categories = [...new Set(sourceWords().flatMap(topicsFor))].sort(sort.compare)
-  topic.replaceChildren(new Option('All topics', ''), ...categories.map(name => new Option(name, name)))
-  if (categories.includes(selected)) topic.value = selected
-}
-
-function layout() {
-  const text = query.value.trim().toLowerCase().replace(/^b\.\s*j\.?(?= |$)/, 'bj')
-  const matches = sourceWords().filter(word => {
-    const topics = topicsFor(word)
-    if (topic.value && !topics.includes(topic.value)) return false
-    return !text || searchAliases.get(word.term)?.includes(text) ||
-      [word.term, ...topics, word.definition].some(value => value.toLowerCase().includes(text))
-  })
-  entries.replaceChildren(column(matches))
-  byId('count').textContent = matches.length + (matches.length === 1 ? ' entry' : ' entries')
-  notice.textContent = matches.length ? '' : 'No entries found. Try a different word.'
-  if (byId('lookup').hidden) buildIndex()
-  window.scrollTo(0, 0)
-}
-
-function search(open) {
-  alphabet.hidden = open
-  byId('lookup').hidden = !open
-  byId('find').setAttribute('aria-expanded', String(open))
-  if (open) {
-
-    updateTopics()
-    query.focus({preventScroll:true})
-  } else {
-    query.value = ''
-    topic.value = ''
-    layout()
-    byId('find').focus({preventScroll:true})
-  }
-}
-
-const reading = byId('reading')
-const portrait = byId('portrait')
-const canvas = portrait.querySelector('canvas')
-const image = new Image()
-image.src = 'poteto.png'
-const motion = matchMedia('(prefers-reduced-motion: reduce)')
-
-function inkMask() {
-  const size = image.naturalWidth * 2
-  const mask = document.createElement('canvas')
-  mask.width = mask.height = size
-  const ctx = mask.getContext('2d')
-  ctx.drawImage(image, 0, 0, size, size)
-  ctx.globalCompositeOperation = 'darken'
-  for (const [x, y] of [[-1,0],[1,0],[0,-1],[0,1]]) {
-    ctx.drawImage(image, x, y, size, size)
-  }
-  const pixels = ctx.getImageData(0, 0, size, size)
-  const data = pixels.data
-  for (let i = 0; i < data.length; i += 4) {
-    const light = .2126 * data[i] + .7152 * data[i+1] + .0722 * data[i+2]
-    data[i+3] *= Math.min(1, Math.max(.025, (241 - light) / 164))
-  }
-  ctx.putImageData(pixels, 0, 0)
-  return mask
-}
-
-const typeSize = 19
-
-function typeset(dictionary) {
-  const size = canvas.width
-  const ctx = canvas.getContext('2d')
-  ctx.globalCompositeOperation = 'source-over'
-  ctx.clearRect(0, 0, size, size)
-  const text = [
-    title.innerText,
-    ...dictionary.map(({term}) => term),
-    ...dictionary.flatMap(({term, category, definition}) => [term, category, definition])
-  ]
-  const tokens = text.join(' ').split(/\s+/)
-  const positions = new Map()
-  ctx.font = '700 ' + typeSize + 'px Book, Georgia, serif'
-  ctx.textBaseline = 'middle'
-  ctx.lineWidth = .7
-  const radius = size / 2
-  let index = 0
-  for (let y = 8; y < size; y += 16) {
-    const half = Math.sqrt(radius ** 2 - (radius - y) ** 2)
-    const right = radius + half
-    let x = radius - half + 2
-    while (x < right) {
-      const token = tokens[index % tokens.length]
-      const width = ctx.measureText(token).width
-      const remaining = right - x
-      if (width > remaining && remaining < half) {
-        if (remaining > 6) ctx.fillText(token, x, y)
-        break
-      }
-      index++
-      ctx.fillText(token, x, y, remaining)
-      ctx.strokeText(token, x, y, remaining)
-      if (!positions.has(token)) {
-        positions.set(token, {x: x / size, y: y / size})
-      }
-      x += width + 3.5
-    }
-  }
-  ctx.globalCompositeOperation = 'destination-in'
-  ctx.drawImage(inkMask(), 0, 0, size, size)
-  return positions
-}
-
-function movingWords(positions) {
-  const paper = portrait.getBoundingClientRect()
-  const target = canvas.getBoundingClientRect()
-  const fragment = document.createDocumentFragment()
-  const flights = []
-  const range = document.createRange()
-  const walker = document.createTreeWalker(reading, NodeFilter.SHOW_TEXT)
-  while (walker.nextNode()) {
-    const node = walker.currentNode
-    if (!node.textContent.trim() || !node.parentElement.getClientRects().length) continue
-    const style = getComputedStyle(node.parentElement)
-    for (const match of node.textContent.matchAll(/\S+/gu)) {
-      const word = match[0]
-      range.setStart(node, match.index)
-      range.setEnd(node, match.index + word.length)
-      const box = range.getBoundingClientRect()
-      if (!box.width || box.top >= innerHeight || box.bottom < 0) continue
-      const copy = document.createElement('span')
-      copy.textContent = word
-      Object.assign(copy.style, {
-        left: box.left - paper.left + 'px', top: box.top - paper.top + 'px',
-        font: style.font, lineHeight: box.height + 'px',
-        letterSpacing: style.letterSpacing, color: style.color
-      })
-      fragment.append(copy)
-      const i = flights.length
-      const angle = i * 2.4
-      const end = positions.get(word) ?? {x: .5 + .32 * Math.cos(angle), y: .5 + .32 * Math.sin(angle)}
-      const x = target.left + end.x * target.width - box.left
-      const y = target.top + end.y * target.height - box.top - box.height / 2
-      const scale = typeSize * target.width / canvas.width / parseFloat(style.fontSize)
-      const arc = Math.sin(angle + 1) * target.width * .15
-      flights.push({copy, x, y, scale, arc, delay: (i * 73) % 310})
-    }
-  }
-  portrait.append(fragment)
-  return flights.map(({copy, x, y, scale, arc, delay}) => copy.animate([
-    {transform:'none', opacity:1},
-    {
-      transform: `translate(${x * .42 + arc}px, ${y * .42 - 48}px) rotate(${arc / 4}deg) scale(${Math.sqrt(scale)})`,
-      opacity:.9, offset:.46
-    },
-    {transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity:0}
-  ], {duration:1050, delay, easing:'cubic-bezier(.36,0,.2,1)', fill:'both'}))
-}
-
-let destinations
-let animations = []
-
-function clearFlights() {
-  for (const animation of animations) animation.cancel()
-  animations = []
-  portrait.querySelectorAll('span').forEach(span => span.remove())
-}
-
-function centerPortrait() {
-  clearFlights()
-  const box = portrait.getBoundingClientRect()
-  const top = Math.max(box.top, 0)
-  const height = Math.min(innerHeight, box.bottom) - top
-  canvas.style.width = Math.min(box.width * .93, height * .92) + 'px'
-  canvas.style.top = top - box.top + height / 2 + 'px'
-}
-
-async function reveal() {
-  if (!portrait.hidden) return
-  try {
-    await Promise.all([image.decode(), document.fonts.ready, dictionaryReady])
-    if (!words.length) return
-    destinations ??= typeset(words)
-    credit.textContent = attribution
-  } catch {
-    credit.textContent = 'The portrait could not load. Reload to try again.'
-    return
-  }
-  if (!portrait.hidden) return
-  portrait.hidden = false
-  centerPortrait()
-  if (!motion.matches) {
-    animations = movingWords(destinations)
-    animations.push(canvas.animate([{opacity:0, scale:'.9'}, {opacity:1, scale:'1'}],
-      {delay:350, duration:1050, easing:'ease-out', fill:'both'}))
-  }
-  reading.inert = true
-  portrait.focus({preventScroll:true})
-  window.addEventListener('resize', centerPortrait)
-}
-
-async function restore() {
-  if (portrait.hidden || portrait.disabled) return
-  portrait.disabled = true
-  for (const animation of animations) {
-    animation.reverse()
-    animation.playbackRate = -1.6
-  }
-  await Promise.allSettled(animations.map(animation => animation.finished))
-  clearFlights()
-  window.removeEventListener('resize', centerPortrait)
-  portrait.hidden = true
-  portrait.disabled = false
-  reading.inert = false
-  title.focus({preventScroll:true})
-}
-
-title.onclick = reveal
-portrait.onclick = restore
 
 const aiDialog = byId('ai-dialog')
 const copyStatus = byId('copy-status')
@@ -337,42 +153,342 @@ byId('give-ai').onclick = () => {
 }
 byId('close-ai').onclick = () => aiDialog.close()
 byId('copy-text').onclick = () => {
-  const lines = words.map(({term, category, source, definition}) =>
-    term + ' (' + category + ' · ' + (source === 'poteto' ? '@poteto' : source) + ') — ' + definition
+  const lines = words.map(
+    ({ term, category, source, definition, url }) =>
+      term +
+      ' (' +
+      category +
+      ' · ' +
+      author(source) +
+      (url ? ' ' + url : '') +
+      ') — ' +
+      definition,
   )
-  copy(promptText + '\n\n' + lines.join('\n'), 'Copied the prompt and all entries.')
+  copy(
+    promptText + '\n\n' + lines.join('\n'),
+    'Copied the prompt and all entries.',
+  )
 }
-byId('copy-json').onclick = () => copy(JSON.stringify(words), 'Copied all entries as JSON.')
+byId('copy-json').onclick = () =>
+  copy(JSON.stringify(words), 'Copied all entries as JSON.')
 byId('copy-prompt').onclick = () => copy(promptText, 'Copied the prompt.')
 
-function load() {
-  try {
-    words = dictionaryWords.sort((a,b) => sort.compare(a.term, b.term))
-    byId('give-ai').disabled = false
-    layout()
-    potetoOnly.onchange = () => {
-      if (!byId('lookup').hidden) updateTopics()
-      layout()
-    }
-    byId('find').onclick = () => search(byId('lookup').hidden)
-    byId('close').onclick = () => search(false)
-    query.oninput = () => layout()
-    topic.onchange = () => layout()
-    document.addEventListener('keydown', event => {
-      if (aiDialog.open) return
-      if (!portrait.hidden) {
-        if (event.key === 'Escape') restore()
-        return
-      }
-      if (event.key === 'Escape' && !byId('lookup').hidden) search(false)
-      if (event.key === '/' && byId('lookup').hidden && !event.metaKey && !event.ctrlKey) {
-        event.preventDefault()
-        search(true)
-      }
-    })
-  } catch {
-    notice.textContent = 'The dictionary could not load. Reload to try again.'
-  }
+const filters = byId('filters'),
+  mobile = byId('mobile-filter'),
+  detail = document.querySelector('article')
+const narrow = matchMedia('(max-width:720px)')
+const categories = [
+  'All terms',
+  'Saved',
+  ...new Set(words.flatMap(topicsFor).sort((a, b) => a.localeCompare(b))),
+]
+const storageKey = 'poteto.saved'
+let saved = new Set(),
+  selected = new Set(),
+  results = [],
+  current
+try {
+  saved = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'))
+} catch {}
+const key = (w) => w.localId || JSON.stringify([w.term, w.category])
+const escapeText = (text) =>
+  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+const palette = [
+  '#da8844',
+  '#567fe0',
+  '#bb58ae',
+  '#69a449',
+  '#258eac',
+  '#8354d6',
+]
+function color(c) {
+  return (
+    { 'Color theory': '#e55c70', 'BJ Fogg': '#9256da', UX: '#12a188' }[c] ||
+    palette[categories.indexOf(c) % palette.length]
+  )
 }
+function badge(c) {
+  return `<span style="--c:${color(c)}"><i></i>${escapeText(c)}</span>`
+}
+function matches(w, index) {
+  if (index === 0) return true
+  if (index === 1) return saved.has(key(w))
+  return topicsFor(w).includes(categories[index])
+}
+function renderFilters() {
+  const source = sourceWords()
+  const options = byId('mobile-options')
+  const offset = options.scrollTop
+  const top = filters.scrollTop
+  filters.innerHTML = categories
+    .map((c, i) => {
+      const count = source.filter((w) => matches(w, i)).length
+      const active = i === 0 ? !selected.size : selected.has(i)
+      const icon =
+        i === 0 ? '▦' : i === 1 ? '☆' : `<i style="--c:${color(c)}"></i>`
+      return (
+        (i === 2 ? '<h4>Categories</h4>' : '') +
+        `<button data-filter="${i}" aria-pressed="${active}" class="${active ? 'on' : ''}">${icon}${escapeText(c)}<small>${count}</small></button>`
+      )
+    })
+    .join('')
+  filters.scrollTop = top
+  options.innerHTML = filters.innerHTML
+  options.scrollTop = offset
+  mobile.querySelector('summary').textContent = 'Filter: ' + filterTitle()
+}
+function filterTitle() {
+  if (selected.size > 1) return selected.size + ' categories'
+  return categories[[...selected][0] ?? 0]
+}
+// Direct navigation from the details panel opens just that category.
+function choose(index) {
+  selected.clear()
+  if (index) selected.add(index)
+  query.value = ''
+  renderFilters()
+  renderList()
+}
+function toggleFilter(event) {
+  const button = event.target.closest('button')
+  if (!button) return
+  const index = Number(button.dataset.filter)
+  if (index < 2) choose(index)
+  else {
+    selected.delete(1)
+    if (!selected.delete(index)) selected.add(index)
+    renderFilters()
+    renderList()
+  }
+  event.currentTarget
+    .querySelector(`[data-filter="${index}"]`)
+    .focus({ preventScroll: true })
+}
+filters.onclick = toggleFilter
+byId('mobile-options').onclick = toggleFilter
+document.addEventListener(
+  'click',
+  (event) => {
+    if (!mobile.contains(event.target)) mobile.open = false
+  },
+  true,
+)
+function renderList() {
+  const q = query.value
+    .trim()
+    .toLowerCase()
+    .replace(/^b\.\s*j\.?(?= |$)/, 'bj')
+  const indices = [...selected]
+  results = sourceWords().filter(
+    (w) =>
+      (!indices.length || indices.some((index) => matches(w, index))) &&
+      (!q ||
+        searchAliases.get(w.term)?.includes(q) ||
+        [w.term, w.definition, author(w.source), ...topicsFor(w)].some((v) =>
+          v.toLowerCase().includes(q),
+        )),
+  )
+  const order = byId('sort').value
+  if (order === 'category')
+    results.sort((a, b) => a.category.localeCompare(b.category))
+  if (order === 'desc') results.reverse()
+  document.querySelector('h1').textContent = filterTitle()
+  byId('count').textContent =
+    results.length + (results.length === 1 ? ' entry' : ' entries')
+  entries.innerHTML =
+    results
+      .map(
+        (w, i) =>
+          `<button data-index="${i}"><div class="line"><strong>${escapeText(w.term)}</strong>${badge(w.category)}</div><p>${escapeText(w.definition)}</p><small class="credit">${escapeText(author(w.source))}</small></button>`,
+      )
+      .join('') || '<p>No matches. Try another search or choose All terms.</p>'
+  entries.scrollTop = 0
+  show(0, false)
+}
+function show(index, open = true) {
+  current = results[index]
+  entries.querySelector('.active')?.classList.remove('active')
+  detail.hidden = !current || (narrow.matches && !open)
+  document.querySelector('section').inert = narrow.matches && !detail.hidden
+  document.querySelector('aside').inert = narrow.matches && !detail.hidden
+  if (!current) return
+  entries.children[index].classList.add('active')
+  const { term, category, definition } = current
+  const related = sourceWords()
+    .filter((w) => w !== current && w.category === category)
+    .slice(0, 5)
+  const accent = term === 'accent color'
+  const dots = Array.from(
+    { length: 24 },
+    (_, k) =>
+      `<circle cx="${35 + (k % 6) * 38}" cy="${27 + Math.floor(k / 6) * 38}" r="15" fill="${k === 10 ? color(category) : '#fff'}"/>`,
+  ).join('')
+  detail.innerHTML = `<button class="back">← Back to results</button>
+<div class="line"><h4>Term details</h4><button id="save">${saved.has(key(current)) ? '★ Saved' : '☆ Save'}</button></div>
+<svg class="art" aria-hidden="true" viewBox="0 0 260 168" style="background:${color(category)}20">${dots}</svg>
+<button class="badge">${badge(category)}</button>
+<h2>${escapeText(term)}</h2><div id="credit"></div><p>${escapeText(definition)}</p>
+${accent ? '<footer><b>In practice</b><p>In a row of neutral buttons, a coral “Continue” button draws your eye to the next step.</p></footer>' : ''}
+${related.length ? '<h4>More in ' + escapeText(category) + '</h4>' : ''}
+${related.map((w) => `<button class="rel">${escapeText(w.term)}<small>↗</small></button>`).join('')}`
+  const credit = byId('credit')
+  credit.textContent = author(current.source)
+  if (current.url && /^https?:\/\//i.test(current.url)) {
+    const link = document.createElement('a')
+    link.href = current.url
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    link.textContent = 'Original post'
+    credit.append(link)
+  }
+  if (personal.includes(current)) {
+    const edit = document.createElement('button')
+    edit.textContent = 'Edit'
+    edit.onclick = () => editEntry(current)
+    credit.append(edit)
+  }
+  detail.scrollTop = 0
+  detail.querySelector('.back').onclick = back
+  detail.querySelector('.badge').onclick = () =>
+    choose(categories.indexOf(category))
+  detail.querySelectorAll('.rel').forEach(
+    (button, i) =>
+      (button.onclick = () => {
+        choose(categories.indexOf(category))
+        show(results.indexOf(related[i]))
+        entries.querySelector('.active').scrollIntoView({ block: 'nearest' })
+      }),
+  )
+  byId('save').onclick = () => {
+    const id = key(current)
+    if (saved.has(id)) saved.delete(id)
+    else saved.add(id)
+    renderFilters()
+    if (selected.has(1)) renderList()
+    else {
+      show(index)
+      byId('save').focus()
+    }
+    try {
+      localStorage.setItem(storageKey, JSON.stringify([...saved]))
+    } catch {
+      byId('count').textContent = 'Saved for this session only'
+    }
+  }
+  if (open && narrow.matches) detail.querySelector('.back').focus()
+}
+function back() {
+  show(results.indexOf(current), false)
+  entries.querySelector('.active')?.focus()
+}
+entries.onclick = (e) => {
+  const button = e.target.closest('button')
+  if (button) show(Number(button.dataset.index))
+}
+query.oninput = renderList
+byId('sort').onchange = renderList
+sourceFilter.onchange = () => {
+  renderFilters()
+  renderList()
+}
+narrow.onchange = () => show(results.indexOf(current), false)
+document.addEventListener('keydown', (e) => {
+  if (aiDialog.open || editor.open) return
+  if (mobile.open && e.key === 'Escape') {
+    mobile.open = false
+    mobile.querySelector('summary').focus()
+    return
+  }
+  if (narrow.matches && !detail.hidden) {
+    if (e.key === 'Escape') back()
+    return
+  }
+  if (e.key === 'Escape') {
+    query.value = ''
+    query.blur()
+    renderList()
+  }
+  if (e.key === '/' && e.target !== query && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault()
+    query.focus()
+  }
+})
+const editor = byId('editor'),
+  form = byId('entry-form')
+let editing
+function editEntry(entry) {
+  editing = entry
+  form.reset()
+  byId('editor-title').textContent = entry ? 'Edit term' : 'Add term'
+  byId('form-error').textContent = ''
+  if (entry) {
+    for (const field of ['term', 'category', 'definition', 'source', 'url'])
+      form.elements[field].value =
+        field === 'source' ? author(entry.source) : entry[field] || ''
+  }
+  editor.showModal()
+}
+byId('add-entry').onclick = () => editEntry()
+byId('cancel-entry').onclick = () => editor.close()
+form.onsubmit = async (event) => {
+  event.preventDefault()
+  const entry = Object.fromEntries(
+    [...new FormData(form)].map(([k, v]) => [k, v.trim()]),
+  )
+  const error = byId('form-error')
+  if (!entry.term || !entry.definition || !entry.category || !entry.source) {
+    error.textContent = 'Fill in all required fields.'
+    return
+  }
+  if (entry.url && !/^https?:\/\//i.test(entry.url)) {
+    error.textContent = 'Use a link starting with https:// or http://.'
+    return
+  }
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase()
+  entry.source =
+    words.find((w) => same(author(w.source), entry.source))?.source ||
+    entry.source
+  entry.category =
+    categories.slice(2).find((c) => same(c, entry.category)) || entry.category
+  if (categories.slice(0, 2).some((c) => same(c, entry.category))) {
+    error.textContent = 'Choose a category other than Saved or All terms.'
+    return
+  }
+  entry.localId = editing?.localId || crypto.randomUUID()
+  const next = editing
+    ? personal.map((w) => (w === editing ? entry : w))
+    : [...personal, entry]
+  const submit = form.querySelector('[type=submit]')
+  submit.disabled = true
+  try {
+    await writePersonal(next)
+  } catch (reason) {
+    error.textContent = saveError(reason)
+    return
+  } finally {
+    submit.disabled = false
+  }
+  personal = next
+  words.splice(0, words.length, ...dictionaryWords, ...personal)
+  words.sort(sortTerms)
+  categories.splice(
+    2,
+    Infinity,
+    ...new Set(words.flatMap(topicsFor).sort((a, b) => a.localeCompare(b))),
+  )
+  editor.close()
+  refreshSources()
+  choose(0)
+  show(results.indexOf(entry))
+  entries.querySelector('.active').scrollIntoView({ block: 'nearest' })
+}
+refreshSources()
 
-const dictionaryReady = load()
+choose(0)
+show(
+  Math.max(
+    0,
+    results.findIndex((w) => w.term === 'accent color'),
+  ),
+  false,
+)

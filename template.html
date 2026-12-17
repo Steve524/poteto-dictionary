@@ -1,101 +1,117 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Poteto Dictionary</title>
-  <meta name="description" content="An illustrated dictionary of @poteto’s words for interface design, software and games.">
-  <link rel="icon" href="poteto.png">
-  <link rel="stylesheet" href="book.css">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Poteto Dictionary</title>
+    <meta
+      name="description"
+      content="An illustrated dictionary of @poteto’s words for interface design, software and games."
+    />
+    <link rel="icon" href="poteto.png" />
+    <link rel="stylesheet" href="book.css">
+    <script src="personal.js"></script>
   <script defer src="words.js"></script>
   <script defer src="book.js"></script>
-</head>
-<body>
-  <main>
-    <div id="reading">
-    <header>
-      <div class="running">
-
-        <svg class="plate" viewBox="0 0 160 80" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-          <defs>
-            <g id="leaf" stroke-width="1.35">
-              <path d="M0 0Q1-12 11-13L10-11Q17-17 26-15L24-14 40-12Q35-11 31-4L31-6Q26 2 17 2L19 0Q12 6 0 0Z" fill="#ede3c8"/>
-              <path d="M-5 3Q9-6 34-11M3-2l3-7M6-3l6-9M10-5l6-7M14-6l7-7M19-8l6-5M23-8l7-4M2-1l9 2M7-2l10 2M12-4l10 2M16-5l9 1M22-7h6M27-9h4" stroke-width="1"/>
-            </g>
-            <g id="tuber">
-              <path d="M-22 1Q-19-11-8-12C0-13 9-16 17-11Q26-5 22 4C18 12 4 15-6 14Q-23 13-22 1Z" fill="#efe4c8" stroke-width="1.6"/>
-              <path d="M-21-1Q-22 7-14 10M-18-5Q-21 4-11 11M-16-5Q-20 1-12 8M-16 3Q-12 10-5 12M-11 7Q-5 12 0 12M-5 9Q1 12 9 10M2 9Q9 11 15 7M10 8L19 4M15 7Q21 4 21-1M-10-5q1 2 3 0M-4 3l2 1m-1-2 2 1M10-7l2 1M11 3l2-1M3-4l1-1M-14 2l1 1"/>
-            </g>
-          </defs>
-          <path d="M76 56Q76 36 85 17M77 46Q66 27 43 23M77 49Q88 34 113 31M75 48Q57 37 36 42M82 54Q104 44 123 46" stroke-width="2"/>
-          <use href="#leaf" transform="translate(82 26) rotate(-23) scale(.86)"/>
-          <use href="#leaf" transform="translate(73 33) rotate(-115) scale(.9 -1)"/>
-          <use href="#leaf" transform="translate(60 29) rotate(34) scale(-1 1)"/>
-          <use href="#leaf" transform="translate(45 25) rotate(-2) scale(-.84 -.84)"/>
-          <use href="#leaf" transform="translate(46 41) rotate(-9) scale(-1.04 -1.04)"/>
-          <use href="#leaf" transform="translate(95 36) rotate(-6)"/>
-          <use href="#leaf" transform="translate(112 32) rotate(22) scale(.97)"/>
-          <use href="#leaf" transform="translate(115 46) rotate(4) scale(.96 -.96)"/>
-          <path d="M22 69H137M35 72h78m6 0h8M48 75h25m12 0h16M33 66h97" stroke-width="1.4"/>
-          <use href="#tuber" transform="translate(58 56) rotate(-18) scale(1.13)"/>
-          <use href="#tuber" transform="translate(101 56) rotate(17) scale(.97)"/>
-          <use href="#tuber" transform="translate(80 64) rotate(-7) scale(.76)"/>
-        </svg>
-
-      </div>
-      <h1>
-        <button id="title" aria-controls="portrait" title="Rearrange the dictionary">
-          <span>Poteto Dictionary</span>
-        </button>
-      </h1>
-      <p class="quote">“You can only ask for what you can imagine.” <cite>— @poteto</cite></p>
-    </header>
-    <div class="index">
-        <div class="toolbar">
-        <button id="find" aria-label="Search dictionary" aria-expanded="false" aria-controls="lookup">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>
-          Search
-        </button>
-        <span id="count" role="status"></span>
-        <label class="source"><input type="checkbox" id="poteto-only" autocomplete="off"> @poteto only</label>
+  </head>
+  <body>
+    <main class="app">
+      <aside>
+        <header><b aria-hidden="true">✳</b>Poteto</header>
+        <div id="filters"></div>
+        <div class="actions">
+          <button id="add-entry">+ Add term</button>
+          <button id="give-ai" aria-haspopup="dialog">Give to your AI</button>
         </div>
-        <nav id="alphabet" aria-label="Alphabet"></nav>
-        <div id="lookup" hidden>
-          <input type="search" id="query" aria-label="Search terms and definitions" placeholder="Search terms and definitions…" autocomplete="off">
-          <select id="topic" aria-label="Filter by topic" autocomplete="off">
-            <option value="">All topics</option>
+      </aside>
+      <section aria-label="Dictionary">
+        <button id="migrate" hidden></button>
+        <div id="repo-status" role="status"></div>
+        <nav>
+          <label
+            ><svg
+              aria-hidden="true"
+              width="17"
+              height="16"
+              viewBox="0 0 20 20"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="1.7"
+            >
+              <circle cx="8" cy="8" r="6" />
+              <path d="M13 13L19 19" /></svg
+            ><input
+              id="query"
+              type="search"
+              placeholder="Search terms and definitions"
+              aria-label="Search dictionary"
+          /></label>
+          <select id="sort" aria-label="Sort terms">
+            <option value="asc">Sort by A–Z</option>
+            <option value="category">By category</option>
+            <option value="desc">Sort by Z–A</option>
           </select>
-          <button id="close" aria-label="Close search">✕</button>
+        </nav>
+        <select id="source" aria-label="Filter by source"></select>
+        <details id="mobile-filter">
+          <summary></summary>
+          <div id="mobile-options"></div>
+        </details>
+        <div class="line">
+          <h1></h1>
+          <small id="count" role="status"></small>
         </div>
+        <div class="list" id="entries"></div>
+      </section>
+      <article aria-label="Term details" hidden></article>
+    </main>
+    <dialog id="ai-dialog" aria-labelledby="ai-title" closedby="any">
+      <button id="close-ai" aria-label="Close dialog">✕</button>
+      <h2 id="ai-title">Give to your AI</h2>
+      <p>
+        Copy all <strong id="ai-count"></strong> entries, including those hidden
+        by filters.
+      </p>
+      <div class="formats">
+        <button id="copy-text" autofocus>Copy text</button>
+        <button id="copy-json">Copy JSON</button>
       </div>
-    <div class="spread">
-      <div id="notice" role="status"></div>
-      <div id="entries"></div>
-    </div>
-
-    <div class="colophon">
-      <aside role="status">Original lists by @poteto, updated as soon as a new word comes out.</aside>
-      <button id="give-ai" aria-haspopup="dialog" aria-controls="ai-dialog" disabled>Give to your AI</button>
-    </div>
-    </div>
-    <button id="portrait" aria-label="Word portrait of Poteto. Return to the dictionary" hidden>
-      <canvas width="1800" height="1800" aria-hidden="true"></canvas>
-    </button>
-  </main>
-  <dialog id="ai-dialog" aria-labelledby="ai-title" closedby="any">
-    <button id="close-ai" aria-label="Close dialog">✕</button>
-    <h2 id="ai-title">Give to your AI</h2>
-    <p>Copy all <strong id="ai-count"></strong> entries, including those hidden by filters.</p>
-    <div class="formats">
-      <button id="copy-text" autofocus>Copy text</button>
-      <button id="copy-json">Copy JSON</button>
-    </div>
-    <h3>Best way to use</h3>
-    <p>Paste into your project chat. Text includes the prompt below. For JSON, paste the data first, then copy the prompt.</p>
-    <blockquote id="ai-prompt">Based on my project here, which of these ideas would truly benefit us? Pick up to three. For each, name the problem, one change to try and how to measure success. Skip weak fits.</blockquote>
-    <button id="copy-prompt">Copy prompt</button>
-    <div id="copy-status" role="status"></div>
-    <textarea id="manual-copy" aria-label="Selected text to copy" readonly hidden></textarea>
-  </dialog>
-</body>
+      <h3>Best way to use</h3>
+      <p>
+        Paste into your project chat. Text includes the prompt below. For JSON,
+        paste the data first, then copy the prompt.
+      </p>
+      <blockquote id="ai-prompt">
+        Based on my project here, which of these ideas would truly benefit us?
+        Pick up to three. For each, name the problem, one change to try and how
+        to measure success. Skip weak fits.
+      </blockquote>
+      <button id="copy-prompt">Copy prompt</button>
+      <div id="copy-status" role="status"></div>
+      <textarea
+        id="manual-copy"
+        aria-label="Selected text to copy"
+        readonly
+        hidden
+      ></textarea>
+    </dialog>
+    <dialog id="editor" aria-labelledby="editor-title">
+      <form id="entry-form">
+        <h2 id="editor-title">Add term</h2>
+        <label>Term<input name="term" required maxlength="150" /></label>
+        <label>Definition<textarea name="definition" required rows="3"></textarea></label>
+        <label>Category<input name="category" list="category-options" required /></label>
+        <datalist id="category-options"></datalist>
+        <label>Author or source<input name="source" list="authors" placeholder="@handle, author or publication" required /></label>
+        <datalist id="authors"></datalist>
+        <label>Original link (optional)<input type="url" name="url" placeholder="https://x.com/..." /></label>
+        <p>Choose personal.js beside this page when prompted. Save writes to your checkout. Commit and push to share across devices.</p>
+        <p id="form-error" role="alert"></p>
+        <div class="formats">
+          <button type="submit">Save term</button>
+          <button type="button" id="cancel-entry">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
 </html>

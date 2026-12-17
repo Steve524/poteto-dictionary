@@ -4,7 +4,18 @@ Open index.html directly. It includes the styles, scripts, illustration and dict
 
 This private reader adapts the HTML, JavaScript and illustration from https://potetodictionary.com/. Original lists by @poteto.
 
-Press / to search and Escape to close search. All sources are visible by default. Check @poteto only to narrow the list.
+Select one or more categories to see terms in any of them. Select again to remove a category, or choose All terms to reset. Sort by category, A–Z or Z–A. Select a term to see its full definition and related terms. Saved terms stay in this browser when local storage is available. Press / to search and Escape to clear search. All sources are visible by default. Choose a source to narrow the list. Uncredited means the feed did not name an author.
+
+Use Add term to record a term, category, author and optional original link. Select a personal term and choose Edit to correct it. Personal terms live in personal.js alongside index.html, separate from the daily feed. Keep both files together.
+
+## Sync personal terms
+
+1. Pull the latest changes and refresh index.html in desktop Chrome or Edge.
+2. Use Add term or Edit. On the first save, select personal.js in this checkout and allow writing. If you previously used browser storage, use Import browser terms in that same browser and file location. Saving also imports those terms. Existing IDs in the repo take priority.
+3. Review the authors and links in git diff -- personal.js before sharing. Run git add personal.js, git commit -m "Update personal terms" and git push.
+4. On another device, pull the same branch and refresh the page. No rebuild is needed.
+
+Other browsers can read the file. Bookmarks remain local. A save never pushes to GitHub.
 
 ## Automatic updates
 
