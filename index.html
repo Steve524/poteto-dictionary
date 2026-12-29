@@ -5839,6 +5839,90 @@ const dictionaryWords = [
     "definition": "Catching and fixing a problem earlier in the process instead of after the fact. Lauren's usage: when you keep correcting your coding agent for the same kind of mistake, tell it to shift left, so the check or guardrail moves earlier (into types, lints, tests or the prompt) and the mistake is prevented up front.",
     "category": "Software",
     "source": "poteto"
+  },
+  {
+    "term": "design-principles",
+    "definition": "A skill built on durable principles that you use to make decisions. Lauren treats it as one of three core skills for letting agents work more autonomously, once those principles are written down and evaluated.",
+    "category": "Software",
+    "source": "poteto"
+  },
+  {
+    "term": "project-goals",
+    "definition": "A skill that asks how you measure success for the overall project and for its subsystems. Lauren treats it as one of three core skills for letting agents work more autonomously.",
+    "category": "Software",
+    "source": "poteto"
+  },
+  {
+    "term": "empirical-research",
+    "definition": "A skill for researching new requests and ideas against your principles and skills, with those ideas checked empirically. Lauren treats it as one of three core skills for letting agents work more autonomously.",
+    "category": "Software",
+    "source": "poteto"
+  },
+  {
+    "term": "mechanical enforcement",
+    "definition": "Rules enforced by code, types, and tests rather than by long written instructions. Lauren says her project is light on skills and unstructured text, and relies instead on mechanical enforcement: skills hold durable judgment, while the mechanics are checked by the code itself.",
+    "category": "Software",
+    "source": "poteto"
+  },
+  {
+    "term": "merge queue",
+    "definition": "A single serialized line that is the only writer to the main branch. In Lauren's setup there are no pull requests: changes land through one merge queue, in small batches, and that queue is the sole writer.",
+    "category": "Software",
+    "source": "other"
+  },
+  {
+    "term": "blinded A/B eval",
+    "definition": "A comparison of two versions judged without knowing which is which. Lauren puts every skill edit behind a blinded A/B eval, keeps the edit only if it passes, and drops rules that show no lift.",
+    "category": "Software",
+    "source": "poteto"
+  },
+  {
+    "term": "fail-closed bisect",
+    "definition": "A search that narrows down, in logarithmic steps, which change broke a gate, and refuses to let a failure through. On her exact-SHA 3-OS gate, a fault is bounced and the bisect lands clean instead of merging anyway.",
+    "category": "Software",
+    "source": "poteto"
+  },
+  {
+    "term": "fault injection",
+    "definition": "Deliberately planting bugs to see whether the checks catch them. In Lauren's shift-left setup, automated fault injection blocks the commit unless the planted bugs are killed.",
+    "category": "Software",
+    "source": "other"
+  },
+  {
+    "term": "deterministic simulation",
+    "definition": "A simulation that replays the same schedule from a seed, so a failure can be reproduced exactly. She uses it against flaky concurrency races that otherwise appear as crashes nobody can reproduce, replaying any fault byte for byte.",
+    "category": "Software",
+    "source": "other"
+  },
+  {
+    "term": "lint theater",
+    "definition": "Checks that look rigorous but do not catch real bugs, such as treating a coverage percentage as a vanity metric. She contrasts weak tests and lint theater with automated fault injection before merge.",
+    "category": "Software",
+    "source": "other"
+  },
+  {
+    "term": "ablation",
+    "definition": "Removing one piece of a skill or rule and seeing whether the result gets worse. Lauren uses ablation cuts when creating skills, and deletes rules that show zero lift.",
+    "category": "Software",
+    "source": "other"
+  },
+  {
+    "term": "exact-SHA 3-OS gate",
+    "definition": "A merge gate that checks the exact commit on Linux, macOS, and Windows, and fails closed. She uses it so a broken main, or a check that was silently skipped, cannot land and then need a manual rollback after deploy.",
+    "category": "Software",
+    "source": "poteto"
+  },
+  {
+    "term": "interleaved ABBA",
+    "definition": "A benchmark pattern that alternates two versions so drift over time does not favor one of them. Her interleaved ABBA bench gates fail a change before merge when hardware counters or RAM regress.",
+    "category": "Software",
+    "source": "other"
+  },
+  {
+    "term": "machine-checked formal proofs",
+    "definition": "Proofs checked by a machine that an invariant holds for every possible input, not just for hand-picked examples. She uses them to catch edge-case math and state bugs before code merges, instead of relying on unit tests written by hand.",
+    "category": "Software",
+    "source": "other"
   }
 ]
 const byId = (id) => document.getElementById(id)
