@@ -5308,5 +5308,29 @@ const dictionaryWords = [
     "definition": "Proofs checked by a machine that an invariant holds for every possible input, not just for hand-picked examples. She uses them to catch edge-case math and state bugs before code merges, instead of relying on unit tests written by hand.",
     "category": "Software",
     "source": "other"
+  },
+  {
+    "term": "Perf Demon",
+    "definition": "An agent role in Lauren's org chart that owns all performance work. It reports through the Engineering Manager, next to Executor, and can spawn ephemeral agent swarms on demand.",
+    "category": "Software",
+    "source": "poteto"
+  },
+  {
+    "term": "Lander",
+    "definition": "An agent role in Lauren's org chart that is the only writer to the main branch. It sits under the Engineering Manager and handles landings onto main.",
+    "category": "Software",
+    "source": "poteto"
+  },
+  {
+    "term": "Formalizer",
+    "definition": "An agent role in Lauren's org chart that formalizes requirements. It sits under the Researcher, alongside Backlog and Research.",
+    "category": "Software",
+    "source": "poteto"
+  },
+  {
+    "term": "ephemeral agent swarms",
+    "definition": "Groups of agents spawned on demand under the roles in Lauren's org chart, rather than kept as a permanent team.",
+    "category": "Software",
+    "source": "poteto"
   }
 ]
